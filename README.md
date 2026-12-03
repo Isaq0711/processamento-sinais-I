@@ -19,6 +19,8 @@ ministrada pelo Prof. Rafael S. Chaves.
   não estacionário com wavelets, remoção de ruído por limiarização)
 - Aula 07 — Projeto de Filtros IIR (blocos de 2ª ordem, associações em cascata e em paralelo, 
   quantização de coeficientes, remoção de interferências em áudio)
+- Aula 08 — Projeto de Filtros FIR (método das janelas com implementação própria, filtros a partir 
+  de respostas de módulo dadas, remoção de interferências em áudio e comparação com os filtros IIR da Aula 07)
 
 
 ## Requisitos
@@ -285,6 +287,34 @@ A função `calculate_spectrum()` usada é a fornecida pelo professor no reposit
 **Reprodutibilidade:** o ruído branco da Questão 5 é gerado de um vetor-base N(0, 1) com semente fixa (0), multiplicado por √σ², de modo que apenas a variância muda entre os casos e os resultados numéricos são reproduzíveis.
 
 **Saídas:** cada célula exibe o gráfico correspondente diretamente como saída (`plt.show()`) e, na Questão 5, players de áudio inline (`IPython.display.Audio`); as tabelas e métricas (largura de banda, profundidade de rejeição, estabilidade, SNR, MSE) são impressas no próprio notebook.
+
+## Aula 08 — Projeto de Filtros FIR
+
+Projeto de filtros FIR pelo método das janelas com **implementação própria**, sem funções prontas de projeto de filtro (janelas, respostas ao impulso ideais, resposta em frequência por FFT com zero-padding, cálculo dos zeros e quantização dos coeficientes são escritos no notebook); filtros passa-baixas, passa-altas, passa-faixas e rejeita-faixas com seis janelas e três ordens; filtros projetados a partir de respostas de módulo dadas, com dedução da resposta ao impulso ideal; e remoção das interferências tonais e do ruído branco do áudio `handel.wav` com FIR, comparada ao sistema IIR da Aula 07.
+
+**Pasta:** `aula-08/`
+
+**Notebook:** `aula-08.ipynb`
+
+**Arquivos de dados necessários** (colocar em `aula-08/dados/`):
+
+- `handel.wav` (usado apenas na Questão 3; as Questões 1 e 2 não usam arquivos)
+
+> **Observação:** a figura (b) da Questão 2 usa ωc sem informar seu valor. No notebook adotou-se fc = 1000 Hz com fs = 20 kHz (ωc = π/10 rad, o mesmo corte da Questão 1a); o valor é um parâmetro definido no início da Questão 2 e pode ser alterado.
+
+**Ordem de execução das células** (reaproveitam variáveis e funções entre si):
+
+1. **Setup** — importações e funções próprias: as seis janelas (`janela_retangular()`, `janela_triangular()`, `janela_bartlett()`, `janela_hann()`, `janela_hamming()` e `janela_blackman()`, reunidas em `JANELAS`), as respostas ao impulso ideais (`hd_passa_baixas()`, `hd_passa_altas()`, `hd_passa_faixas()` e `hd_rejeita_faixas()`), `projetar_fir()`, `resposta_frequencia()`, `zeros_e_polos_fir()`, `desenhar_pz()`, `ler_wav()` e `tocar()`; as janelas próprias são validadas contra as do NumPy (usadas somente para conferência)
+2. **Questão 1** — filtros com fs = 20 kHz, ordens M ∈ {20, 50, 100} e janelas retangular, triangular, Bartlett, Hamming, Hann e Blackman: (a) passa-baixas em 1000 Hz; (b) passa-altas em 2000 Hz; (c) passa-faixas de 500 a 2000 Hz; (d) rejeita-faixas de 1000 a 2500 Hz. Cada item traz tabelas de ondulação na banda de passagem, atenuação mínima na banda de rejeição e ganho nas frequências de corte (medidas fora de uma banda de guarda de ±3·fs/M Hz em torno de cada corte, comparáveis entre janelas e ordens) e as figuras de resposta ao impulso, diagrama de polos e zeros e resposta em frequência. Inclui uma verificação da fase linear (atraso de M/2 amostras)
+3. **Questão 2** — filtros a partir das respostas de módulo da figura do enunciado: (a) degraus 2/1, (b) triângulo e (c) rampa com patamar. Dedução da resposta ao impulso ideal em forma fechada, conferida contra a integral numérica, e projeto com M ∈ {50, 100} e janelas retangular, triangular, Hamming, Hann e Blackman, com resposta ao impulso, polos e zeros e módulo comparado ao ideal (erro RMS e erro máximo fora da guarda das descontinuidades)
+4. **Questão 3** — remoção de interferências em `handel.wav` (fs = 8192 Hz): contaminação por tons de 100 Hz e 2000 Hz e ruído branco com σ² ∈ {10⁻², 10⁻¹, 1} (mesma semente da Aula 07); sistema de FIR em cascata (dois filtros rejeita-faixas estreitos em torno de 100 Hz e 2000 Hz e um passa-baixas em 3500 Hz, com janela de Hamming), com ordens escolhidas por varredura (por exemplo, M = 1000 para o rejeita-faixas de 100 Hz, M = 500 para o de 2000 Hz e M = 100 para o passa-baixas, pela resolução em frequência necessária aos tons); o sistema IIR da Aula 07 é recalculado no próprio notebook, nas mesmas condições, para a comparação. Itens: (a) projeto, polos e zeros e resposta em frequência de cada filtro e da cascata, comparados aos filtros IIR; (b) filtragem (com compensação do atraso de M/2 amostras de cada filtro) e comparação de x, y e x̂ no tempo e em frequência; (c) SNR, MSE, potência de ruído residual e de distorção, FIR × IIR; (d) audição dos sinais; (e) quantização dos coeficientes com b ∈ {2, 4, 8, 16} bits, no filtro completo (forma direta) e em cada filtro da cascata, com resposta em frequência, posição dos zeros, estabilidade e SNR, comparados aos resultados IIR da Aula 07
+
+**Dependências entre células:** as Questões 1 e 2 dependem apenas do Setup; a Questão 3 usa as janelas, `projetar_fir()`, `resposta_frequencia()` e `desenhar_pz()` do Setup. Execute as células em ordem, a partir do Setup. Todo filtro FIR é estável (todos os polos ficam em z = 0), de modo que a análise de estabilidade na quantização se resume à posição dos zeros.
+
+**Reprodutibilidade:** o ruído branco da Questão 3 usa um vetor-base N(0, 1) com semente fixa (0), multiplicado por √σ², como na Aula 07, o que permite comparar os resultados FIR e IIR com a mesma realização de ruído.
+
+**Saídas:** cada célula exibe o gráfico correspondente diretamente como saída (`plt.show()`) e, na Questão 3, players de áudio inline (`IPython.display.Audio`); as tabelas e métricas (ondulação, atenuação de rejeição, erro em relação ao ideal, SNR, MSE) são impressas no próprio notebook.
+
 
 ## Resultados
 
